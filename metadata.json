@@ -1,0 +1,6 @@
+{
+  "name": "SCADA - Recovery Boiler",
+  "description": "Dashboard industrial HMI para monitoramento de Caldeira de Recuperação, utilizando arquitetura modular em Vanilla JS/TS sem frameworks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
