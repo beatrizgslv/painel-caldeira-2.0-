@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SCADA - Recovery Boiler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style type="text/tailwindcss">
+      @theme {
+        --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      }
+      .tab-btn.active {
+        border-bottom-color: #58A6FF;
+        color: #E6EDF3;
+      }
+      .tab-pane {
+        display: none;
+      }
+      .tab-pane.active {
+        display: flex;
+      }
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: #0D1117;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #30363D;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body class="bg-[#0F1115] text-[#E6EDF3] font-sans h-screen w-screen overflow-hidden flex flex-col select-none">
+    
+    <!-- Header -->
+    <header class="bg-[#161B22] border-b border-[#2D333B] h-14 flex items-center justify-between px-4 shrink-0 z-10 relative">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-[#2D333B] rounded flex items-center justify-center border border-[#444C56] hidden sm:flex">
+          <svg class="w-5 h-5 text-[#58A6FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <div>
+          <h1 class="text-sm md:text-base font-bold tracking-tight text-white uppercase">PLANT <span class="text-[#58A6FF]">ALPHA</span></h1>
+          <p class="text-[9px] text-[#58A6FF] font-mono hidden md:block">RECOVERY BOILER SCADA V3.1</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 font-mono text-xs md:text-sm">
+        <div class="text-right hidden sm:block">
+          <div id="sys-datetime" class="text-[11px] font-mono text-[#8B949E] tracking-tighter">--/--/---- --:--:--</div>
+          <div class="flex items-center justify-end space-x-2 mt-0.5">
+            <span class="w-2 h-2 rounded-full bg-[#3FB950] animate-pulse" id="sim-status-indicator"></span>
+            <span class="text-[9px] uppercase font-semibold text-[#3FB950] tracking-wider" id="sim-status-text">Simulação Ativa</span>
+          </div>
+        </div>
+        <div class="px-3 py-1 border border-green-900/30 bg-green-900/10 rounded hidden sm:block text-center">
+          <div class="text-[9px] text-[#3FB950] uppercase font-bold" id="global-status-title">Status Global</div>
+          <div class="text-[11px] font-bold text-white" id="global-status-text">OPERACIONAL</div>
+        </div>
+        <div id="sys-datetime-mobile" class="sm:hidden text-xs font-mono text-[#8B949E]">--/--/---- --:--:--</div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-[#161B22] border-b border-[#2D333B] flex overflow-x-auto shrink-0 px-2 custom-scrollbar" id="main-nav">
+       <button class="tab-btn active px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-overview">Visão Geral</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-process">Processo da Caldeira</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-trends">Tendências</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-kpis">KPIs</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-env">Dados Ambientais</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-eng">Engenharia do Processo</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#FF7B72] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-diag">Apoio à Operação</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-alarms">Alarmes e Eventos</button>
+       <button class="tab-btn px-4 py-2.5 text-[10px] font-bold text-[#8B949E] uppercase tracking-wider border-b-2 border-transparent hover:text-[#E6EDF3] whitespace-nowrap transition-colors" data-tab="tab-sim">Simulação</button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-h-0 relative bg-[#0F1115]">
+      
+      <!-- TAB 1: Visão Geral -->
+      <div id="tab-overview" class="tab-pane active flex-col w-full h-full p-2 gap-2 overflow-y-auto custom-scrollbar">
+        <!-- Top KPIs summary -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 shrink-0" id="overview-kpis-top">
+          <!-- Populated by JS -->
+        </div>
+        
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 min-h-[400px]">
+          <!-- Left: Equipment & Status -->
+          <div class="col-span-1 lg:col-span-3 flex flex-col gap-2">
+            <div class="bg-[#161B22] border border-[#2D333B] flex-1 flex flex-col overflow-hidden">
+              <div class="p-2 bg-[#21262D] border-b border-[#30363D]">
+                <h3 class="font-bold text-gray-200 text-[10px] tracking-wider uppercase">Equipamentos Principais</h3>
+              </div>
+              <div class="flex-1 overflow-y-auto p-1 custom-scrollbar" id="equipments-list"></div>
+            </div>
+          </div>
+          
+          <!-- Center: Mini Diagram -->
+          <div class="col-span-1 lg:col-span-6 flex flex-col bg-[#0D1117] border border-[#2D333B] relative overflow-hidden min-h-[300px]">
+            <div class="absolute top-2 left-2 text-[10px] font-bold text-[#8B949E] tracking-widest uppercase z-10">Mímico Resumido</div>
+            
+            <!-- OVERVIEW FLOATING INDICATORS -->
+            <div class="absolute top-8 left-4 bg-[#161B22]/80 border border-[#30363D] p-2 rounded backdrop-blur z-10 shadow">
+               <div class="text-[8px] text-[#8B949E] uppercase font-bold tracking-wider">Balão</div>
+               <div class="flex gap-3 mt-0.5">
+                 <div><span id="ov-badge-drum-level" class="text-xs font-bold text-[#58A6FF]">--</span> <span class="text-[8px] text-[#8B949E]">mm</span></div>
+                 <div><span id="ov-badge-drum-press" class="text-xs font-bold text-white">--</span> <span class="text-[8px] text-[#8B949E]">bar</span></div>
+               </div>
+            </div>
+
+            <div class="absolute top-8 right-4 bg-[#161B22]/80 border border-[#30363D] p-2 rounded backdrop-blur z-10 shadow">
+               <div class="text-[8px] text-[#8B949E] uppercase font-bold tracking-wider text-right">Gases</div>
+               <div class="flex justify-end gap-3 mt-0.5">
+                 <div class="text-right"><span id="ov-badge-gas-temp" class="text-xs font-bold text-[#E6EDF3]">--</span> <span class="text-[8px] text-[#8B949E]">°C</span></div>
+                 <div class="text-right"><span id="ov-badge-o2" class="text-xs font-bold text-[#D29922]">--</span> <span class="text-[8px] text-[#8B949E]">%O₂</span></div>
+               </div>
+            </div>
+
+            <div class="absolute bottom-6 left-4 bg-[#161B22]/80 border border-[#30363D] p-2 rounded backdrop-blur z-10 shadow">
+               <div class="text-[8px] text-[#8B949E] uppercase font-bold tracking-wider">Licor Entrando</div>
+               <div class="mt-0.5"><span id="ov-badge-liquor" class="text-xs font-bold text-[#A371F7]">--</span> <span class="text-[8px] text-[#8B949E]">t/h</span></div>
+            </div>
+
+            <div class="absolute bottom-4 right-4 bg-[#161B22]/80 border border-[#30363D] p-2 rounded backdrop-blur z-10 shadow text-right">
+               <div class="text-[8px] text-[#8B949E] uppercase font-bold tracking-wider">Smelt Saindo</div>
+               <div class="mt-0.5"><span id="ov-badge-smelt" class="text-xs font-bold text-[#F27D26]">--</span> <span class="text-[8px] text-[#8B949E]">t/h</span></div>
+            </div>
+
+            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 translate-y-1/4 bg-[#161B22]/80 border border-[#30363D] p-2 rounded backdrop-blur z-10 shadow text-center">
+               <div class="text-[8px] text-[#8B949E] uppercase font-bold tracking-wider">Tmp. Leito</div>
+               <div class="mt-0.5"><span id="ov-badge-bed" class="text-xs font-bold text-[#FF7B72]">--</span> <span class="text-[8px] text-[#8B949E]">°C</span></div>
+            </div>
+
+            <div id="overview-diagram-container" class="w-full h-full p-2 relative flex items-center justify-center opacity-70"></div>
+          </div>
+
+          <!-- Right: Recent Alarms -->
+          <div class="col-span-1 lg:col-span-3 flex flex-col gap-2">
+            <div class="bg-[#161B22] border border-[#2D333B] flex-1 flex flex-col overflow-hidden">
+              <div class="p-2 bg-[#21262D] border-b border-[#30363D] flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-gray-200 text-[10px] tracking-wider uppercase">Eventos Recentes</h3>
+                <span class="text-[8px] font-bold bg-red-500/20 text-[#FF7B72] px-2 py-0.5 rounded" id="alarm-count-badge">0 ATIVOS</span>
+              </div>
+              <div class="flex-1 overflow-y-auto font-mono text-[10px] flex flex-col custom-scrollbar" id="overview-alarms-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Processo da Caldeira -->
+      <div id="tab-process" class="tab-pane flex-col w-full h-full relative">
+        <div class="absolute top-4 left-4 z-10 flex gap-2">
+          <div class="px-3 py-1 bg-[#161B22]/80 border border-[#2D333B] rounded text-[10px] font-bold text-[#8B949E] uppercase tracking-wider backdrop-blur shadow">
+            Diagrama de Processo
+          </div>
+        </div>
+        <div id="boiler-diagram-container" class="w-full h-full bg-[#0D1117]"></div>
+      </div>
+
+      <!-- TAB 3: Tendências -->
+      <div id="tab-trends" class="tab-pane flex-col w-full h-full p-2 overflow-y-auto custom-scrollbar gap-2">
+        <div class="flex items-center justify-between px-2 py-1 bg-[#161B22] border border-[#2D333B] shrink-0 rounded">
+          <span class="text-[10px] font-bold text-[#8B949E] uppercase tracking-widest">Controle de Tendências</span>
+          <div class="flex items-center gap-1">
+            <button class="px-2 py-0.5 text-[9px] font-bold bg-[#2D333B] text-white rounded chart-time-btn active">10M</button>
+            <button class="px-2 py-0.5 text-[9px] font-bold bg-[#161B22] text-[#8B949E] rounded chart-time-btn border border-[#30363D]">1H</button>
+            <button class="px-2 py-0.5 text-[9px] font-bold bg-[#161B22] text-[#8B949E] rounded chart-time-btn border border-[#30363D]">8H</button>
+            <button class="px-2 py-0.5 text-[9px] font-bold bg-[#161B22] text-[#8B949E] rounded chart-time-btn border border-[#30363D]">24H</button>
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 flex-1 pb-4">
+          <div class="flex flex-col bg-[#161B22] border border-[#2D333B] p-2 min-h-[300px]">
+            <div class="text-[10px] font-bold text-[#8B949E] uppercase mb-1 tracking-widest">Produção de Vapor & Pressão</div>
+            <div class="flex-1 w-full bg-[#0D1117] relative" id="chart-vapor"></div>
+          </div>
+          <div class="flex flex-col bg-[#161B22] border border-[#2D333B] p-2 min-h-[300px]">
+            <div class="text-[10px] font-bold text-[#8B949E] uppercase mb-1 tracking-widest">Fornalha e Leito (°C)</div>
+            <div class="flex-1 w-full bg-[#0D1117] relative" id="chart-temp"></div>
+          </div>
+          <div class="flex flex-col bg-[#161B22] border border-[#2D333B] p-2 min-h-[300px]">
+            <div class="text-[10px] font-bold text-[#8B949E] uppercase mb-1 tracking-widest">Oxigênio (O₂) & CO</div>
+            <div class="flex-1 w-full bg-[#0D1117] relative" id="chart-o2"></div>
+          </div>
+          <div class="flex flex-col bg-[#161B22] border border-[#2D333B] p-2 min-h-[300px]">
+            <div class="text-[10px] font-bold text-[#8B949E] uppercase mb-1 tracking-widest">Vazão de Licor & Sólidos</div>
+            <div class="flex-1 w-full bg-[#0D1117] relative" id="chart-liquor"></div>
+          </div>
+          <div class="flex flex-col bg-[#161B22] border border-[#2D333B] p-2 min-h-[300px] lg:col-span-2 xl:col-span-1">
+            <div class="text-[10px] font-bold text-[#8B949E] uppercase mb-1 tracking-widest">Nível do Tambor</div>
+            <div class="flex-1 w-full bg-[#0D1117] relative" id="chart-drum"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: KPIs -->
+      <div id="tab-kpis" class="tab-pane flex-col w-full h-full p-4 overflow-y-auto custom-scrollbar gap-4">
+        <div class="text-[12px] font-bold text-white uppercase tracking-widest mb-2 border-b border-[#30363D] pb-1">Painel Consolidado de Indicadores</div>
+        <div id="kpi-groups-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-8">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- TAB 5: Dados Ambientais -->
+      <div id="tab-env" class="tab-pane flex-col w-full h-full p-4 overflow-y-auto custom-scrollbar">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
+           <div class="bg-[#161B22] border border-[#2D333B] flex flex-col p-4 rounded-lg shadow-sm">
+              <h3 class="text-xs font-bold text-white tracking-widest uppercase mb-4 border-b border-[#30363D] pb-2">Emissões Atmosféricas</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="env-kpis-container">
+                 <!-- Populated by JS -->
+              </div>
+           </div>
+           <div class="bg-[#161B22] border border-[#2D333B] flex flex-col p-4 rounded-lg shadow-sm">
+              <h3 class="text-xs font-bold text-white tracking-widest uppercase mb-4 border-b border-[#30363D] pb-2">Status de Conformidade</h3>
+              <div class="flex flex-col gap-3">
+                 <div class="flex items-center justify-between bg-[#0D1117] p-4 border border-[#30363D] rounded">
+                    <span class="text-[10px] font-bold text-[#8B949E] uppercase">Limite Legal TRS</span>
+                    <span class="text-sm font-mono text-[#3FB950] font-bold">OK (&lt; 5 ppm)</span>
+                 </div>
+                 <div class="flex items-center justify-between bg-[#0D1117] p-4 border border-[#30363D] rounded">
+                    <span class="text-[10px] font-bold text-[#8B949E] uppercase">Limite Legal CO</span>
+                    <span class="text-sm font-mono text-[#3FB950] font-bold">OK (&lt; 300 ppm)</span>
+                 </div>
+                 <div class="flex items-center justify-between bg-[#0D1117] p-4 border border-[#30363D] rounded">
+                    <span class="text-[10px] font-bold text-[#8B949E] uppercase">Opacidade (Precipitador)</span>
+                    <span class="text-sm font-mono text-[#3FB950] font-bold">NORMAL</span>
+                 </div>
+              </div>
+           </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: Engenharia do Processo -->
+      <div id="tab-eng" class="tab-pane flex-col w-full h-full p-4 overflow-y-auto custom-scrollbar">
+         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 w-full h-full pb-8">
+            
+            <!-- Balanço de Massa -->
+            <div class="bg-[#161B22] border border-[#2D333B] flex flex-col p-4 rounded shadow-sm">
+               <h2 class="text-sm font-bold text-[#58A6FF] uppercase tracking-widest border-b border-[#30363D] pb-2 mb-4">Balanço de Massa</h2>
+               
+               <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div class="flex flex-col gap-3">
+                     <div>
+                        <h3 class="text-[10px] font-bold text-white uppercase tracking-wider mb-2 bg-[#21262D] px-2 py-1 rounded">Entradas</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="eng-mass-in"></div>
+                     </div>
+                     <div>
+                        <h3 class="text-[10px] font-bold text-white uppercase tracking-wider mb-2 bg-[#21262D] px-2 py-1 rounded">Saídas</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="eng-mass-out"></div>
+                     </div>
+                  </div>
+                  
+                  <div class="flex flex-col gap-3">
+                     <div>
+                        <h3 class="text-[10px] font-bold text-white uppercase tracking-wider mb-2 bg-[#21262D] px-2 py-1 rounded">Indicadores Calculados</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="eng-mass-calc"></div>
+                     </div>
+                     <div class="mt-2 flex-1 min-h-[120px] bg-[#0D1117] border border-[#30363D] relative flex flex-col p-2 rounded">
+                        <div class="text-[9px] font-bold text-[#8B949E] uppercase mb-1">Evolução do Fechamento (%)</div>
+                        <div class="flex-1 w-full relative" id="chart-mass-closure"></div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+
+            <!-- Balanço de Energia -->
+            <div class="bg-[#161B22] border border-[#2D333B] flex flex-col p-4 rounded shadow-sm">
+               <h2 class="text-sm font-bold text-[#FF7B72] uppercase tracking-widest border-b border-[#30363D] pb-2 mb-4">Balanço de Energia</h2>
+               
+               <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div class="flex flex-col gap-3">
+                     <div>
+                        <h3 class="text-[10px] font-bold text-white uppercase tracking-wider mb-2 bg-[#21262D] px-2 py-1 rounded">Entradas</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="eng-energy-in"></div>
+                     </div>
+                     <div>
+                        <h3 class="text-[10px] font-bold text-white uppercase tracking-wider mb-2 bg-[#21262D] px-2 py-1 rounded">Saídas & Perdas</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="eng-energy-out"></div>
+                     </div>
+                  </div>
+                  
+                  <div class="flex flex-col gap-3">
+                     <div>
+                        <h3 class="text-[10px] font-bold text-white uppercase tracking-wider mb-2 bg-[#21262D] px-2 py-1 rounded">Indicadores Calculados</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="eng-energy-calc"></div>
+                     </div>
+                     <div class="mt-2 flex-1 min-h-[120px] bg-[#0D1117] border border-[#30363D] relative flex flex-col p-2 rounded">
+                        <div class="text-[9px] font-bold text-[#8B949E] uppercase mb-1">Evolução da Eficiência Térmica (%)</div>
+                        <div class="flex-1 w-full relative" id="chart-thermal-eff"></div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+
+         </div>
+      </div>
+
+      <!-- TAB 7: Alarmes e Eventos -->
+      <div id="tab-alarms" class="tab-pane flex-col w-full h-full p-2 overflow-y-auto custom-scrollbar">
+         <div class="bg-[#161B22] border border-[#2D333B] flex flex-col h-full overflow-hidden rounded">
+            <div class="p-3 bg-[#21262D] border-b border-[#30363D] flex justify-between items-center shrink-0">
+               <h3 class="font-bold text-white text-[11px] tracking-wider uppercase">Registro Completo de Eventos</h3>
+               <div class="flex gap-2">
+                  <button class="px-3 py-1 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-[9px] font-bold rounded uppercase tracking-wider hover:text-white hover:border-[#8B949E]">Todos</button>
+                  <button class="px-3 py-1 bg-[#0D1117] border border-[#30363D] text-[#FF7B72] text-[9px] font-bold rounded uppercase tracking-wider hover:text-white hover:border-[#FF7B72]">Críticos</button>
+                  <button class="px-3 py-1 bg-[#0D1117] border border-[#30363D] text-[#D29922] text-[9px] font-bold rounded uppercase tracking-wider hover:text-white hover:border-[#D29922]">Avisos</button>
+               </div>
+            </div>
+            <div class="flex-1 overflow-y-auto font-mono text-xs flex flex-col custom-scrollbar p-2" id="full-alarms-list">
+               <!-- Populated by JS -->
+            </div>
+         </div>
+      </div>
+
+      <!-- TAB DIAGNÓSTICO -->
+      <div id="tab-diag" class="tab-pane flex-col w-full h-full p-4 overflow-y-auto custom-scrollbar">
+         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 w-full min-h-0">
+            <!-- Left Column: Resumo Executivo e Indicadores -->
+            <div class="xl:col-span-3 flex flex-col gap-4">
+               
+               <!-- Resumo Executivo -->
+               <div class="bg-[#161B22] border border-[#2D333B] flex flex-col p-4 rounded shadow-sm">
+                  <h2 class="text-sm font-bold text-white uppercase tracking-widest border-b border-[#30363D] pb-2 mb-3">Resumo Executivo</h2>
+                  <div class="flex flex-col gap-2" id="diag-exec-summary">
+                     <!-- Filled by JS -->
+                  </div>
+               </div>
+
+               <!-- Indicadores de Saúde -->
+               <div class="bg-[#161B22] border border-[#2D333B] flex flex-col p-4 rounded shadow-sm">
+                  <h2 class="text-sm font-bold text-white uppercase tracking-widest border-b border-[#30363D] pb-2 mb-3">Índices de Saúde</h2>
+                  <div class="flex flex-col gap-3" id="diag-health-indexes">
+                     <!-- Filled by JS -->
+                  </div>
+               </div>
+               
+               <!-- Ações -->
+               <button id="btn-generate-report" class="bg-[#21262D] hover:bg-[#30363D] border border-[#30363D] text-[#C9D1D9] px-4 py-3 rounded text-xs font-bold uppercase tracking-wider transition-colors">
+                  Gerar Relatório de Operação
+               </button>
+
+            </div>
+
+            <!-- Middle Column: Diagnósticos e Recomendações -->
+            <div class="xl:col-span-6 flex flex-col gap-4">
+               <div class="bg-[#161B22] border border-[#2D333B] flex-1 flex flex-col p-4 rounded shadow-sm overflow-hidden">
+                  <h2 class="text-sm font-bold text-white uppercase tracking-widest border-b border-[#30363D] pb-2 mb-3 flex items-center justify-between">
+                     <span>Diagnóstico Operacional</span>
+                     <span class="text-[10px] text-[#8B949E] font-normal" id="diag-count">0 encontrados</span>
+                  </h2>
+                  <div class="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-3 pr-2" id="diag-list">
+                     <!-- Filled by JS -->
+                  </div>
+               </div>
+            </div>
+
+            <!-- Right Column: Tendências -->
+            <div class="xl:col-span-3 flex flex-col gap-4">
+               <div class="bg-[#161B22] border border-[#2D333B] flex-1 flex flex-col p-4 rounded shadow-sm overflow-hidden">
+                  <h2 class="text-sm font-bold text-white uppercase tracking-widest border-b border-[#30363D] pb-2 mb-3">Análise de Tendência</h2>
+                  <div class="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-2 pr-2" id="diag-trends">
+                     <!-- Filled by JS -->
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- Relatório Modal (Hidden) -->
+      <div id="report-modal" class="hidden fixed inset-0 bg-[#0D1117]/90 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+         <div class="bg-[#161B22] border border-[#30363D] rounded-lg shadow-2xl w-full max-w-4xl max-h-full flex flex-col overflow-hidden relative">
+            <button id="btn-close-report" class="absolute top-4 right-4 text-[#8B949E] hover:text-white">
+               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="p-6 border-b border-[#30363D] bg-[#0D1117]">
+               <h2 class="text-xl font-bold text-white tracking-tight">Relatório de Operação - Caldeira de Recuperação</h2>
+               <div class="text-xs text-[#8B949E] mt-1" id="report-date"></div>
+            </div>
+            <div class="p-6 overflow-y-auto custom-scrollbar flex-1 bg-white text-black" id="report-content">
+               <!-- Filled by JS -->
+            </div>
+            <div class="p-4 border-t border-[#30363D] bg-[#0D1117] flex justify-end">
+               <button id="btn-print-report" class="bg-[#238636] hover:bg-[#2EA043] text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-colors">
+                  Imprimir / Salvar PDF
+               </button>
+            </div>
+         </div>
+      </div>
+
+      <!-- TAB 8: Simulação -->
+      <div id="tab-sim" class="tab-pane flex-col w-full h-full p-4 overflow-y-auto custom-scrollbar items-center">
+         <div class="max-w-2xl w-full flex flex-col gap-6 pt-2">
+            <h2 class="text-sm font-bold text-white uppercase tracking-widest border-b border-[#30363D] pb-2">Controle do Simulador (V3.1)</h2>
+            
+            <div class="bg-[#161B22] border border-[#2D333B] rounded-lg p-5 shadow-sm">
+               <h3 class="text-[10px] font-bold text-[#8B949E] uppercase mb-4 tracking-wider">Cenário Operacional</h3>
+               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="scenario-buttons">
+                  <button class="px-3 py-2 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-xs font-bold rounded hover:bg-[#21262D] transition-colors" data-scenario="normal">Operação Normal</button>
+                  <button class="px-3 py-2 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-xs font-bold rounded hover:bg-[#21262D] transition-colors" data-scenario="low_load">Baixa Carga</button>
+                  <button class="px-3 py-2 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-xs font-bold rounded hover:bg-[#21262D] transition-colors" data-scenario="high_load">Alta Carga</button>
+                  <button class="px-3 py-2 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-xs font-bold rounded hover:bg-[#21262D] transition-colors" data-scenario="startup">Partida</button>
+                  <button class="px-3 py-2 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-xs font-bold rounded hover:bg-[#21262D] transition-colors" data-scenario="shutdown">Parada</button>
+                  <button class="px-3 py-2 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-xs font-bold rounded hover:bg-[#21262D] transition-colors" data-scenario="instability">Instabilidade</button>
+                  <button class="px-3 py-2 bg-[#0D1117] border border-[#30363D] text-[#8B949E] text-xs font-bold rounded hover:bg-[#21262D] transition-colors" data-scenario="low_eff">Eficiência Baixa</button>
+               </div>
+            </div>
+
+            <div class="bg-[#161B22] border border-[#2D333B] rounded-lg p-5 shadow-sm">
+               <h3 class="text-[10px] font-bold text-[#8B949E] uppercase mb-4 tracking-wider">Injeção de Perturbações</h3>
+               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button class="px-4 py-3 bg-[#0D1117] border border-[#30363D] text-white text-xs font-bold rounded hover:bg-[#21262D] transition-colors text-left group">
+                     <div class="text-[#FF7B72] mb-1 group-hover:text-red-400">Queda de Sólidos</div>
+                     <div class="text-[9px] text-[#8B949E] font-normal leading-tight">Reduz os sólidos para 65%</div>
+                  </button>
+                  <button class="px-4 py-3 bg-[#0D1117] border border-[#30363D] text-white text-xs font-bold rounded hover:bg-[#21262D] transition-colors text-left group">
+                     <div class="text-[#D29922] mb-1 group-hover:text-yellow-400">Pico de Demanda</div>
+                     <div class="text-[9px] text-[#8B949E] font-normal leading-tight">Aumenta demanda de vapor em 25%</div>
+                  </button>
+                  <button class="px-4 py-3 bg-[#0D1117] border border-[#30363D] text-white text-xs font-bold rounded hover:bg-[#21262D] transition-colors text-left group">
+                     <div class="text-[#58A6FF] mb-1 group-hover:text-blue-400">Falha ID Fan</div>
+                     <div class="text-[9px] text-[#8B949E] font-normal leading-tight">Desarme do exaustor principal</div>
+                  </button>
+               </div>
+               <div class="mt-3 text-[9px] text-center text-[#8B949E] italic">* Funcionalidades de injeção direta serão integradas na versão V3.2</div>
+            </div>
+
+            <div class="bg-[#161B22] border border-[#2D333B] rounded-lg p-5 flex justify-between items-center shadow-sm">
+               <div class="flex flex-col">
+                  <span class="text-xs font-bold text-white">Velocidade da Simulação</span>
+                  <span class="text-[10px] text-[#8B949E]">Atualmente em 1x (Tempo Real)</span>
+               </div>
+               <div class="flex gap-2">
+                  <button class="px-4 py-1.5 bg-[#3FB950]/20 text-[#3FB950] border border-[#3FB950]/30 font-bold text-[10px] rounded uppercase tracking-widest">1x</button>
+                  <button class="px-4 py-1.5 bg-[#0D1117] border border-[#30363D] text-[#8B949E] font-bold text-[10px] rounded uppercase tracking-widest hover:bg-[#21262D]" onclick="alert('Funcionalidade em desenvolvimento')">2x</button>
+                  <button class="px-4 py-1.5 bg-[#0D1117] border border-[#30363D] text-[#8B949E] font-bold text-[10px] rounded uppercase tracking-widest hover:bg-[#21262D]" onclick="alert('Funcionalidade em desenvolvimento')">5x</button>
+               </div>
+            </div>
+         </div>
+      </div>
+      
+    </main>
+
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
